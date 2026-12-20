@@ -37,7 +37,7 @@ final class Snapshots
     public static function files(Filesystem $disk, string $directory): array
     {
         try {
-            return array_values($disk->files($directory));
+            return array_values($disk->files($directory)); // @phpstan-ignore arrayValues.list (a third-party driver may return keys)
         } catch (Throwable $e) {
             if ($directory !== '' && self::isMissing($disk, $directory)) {
                 return [];
