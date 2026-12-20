@@ -16,7 +16,7 @@ those people can already read its `.env` and database.
 
 ```
 snapshot:sync --fresh
-  → ssh prod-box 'cd /var/www/app/current && sudo -n -u www-data php artisan snapshot:export --fresh'
+  → ssh prod-box 'sudo -n -u www-data php /var/www/app/current/artisan snapshot:export --fresh'
   → the .sql.gz (or .sql.zst) streams back over ssh, checked against its size and sha256
   → snapshot:sed  (strip directives that reject on a local client)
   → load: psql, in one transaction (PostgreSQL)
@@ -150,7 +150,7 @@ None of it is a secret, so commit the hosts and paths and keep the env vars for 
 alias differs. `snapshot:sync` then runs
 
 ```
-ssh -o BatchMode=yes … prod-box "cd '/var/www/shop/current' && 'sudo' '-n' '-u' 'www-data' 'env' 'HOME=/tmp' 'php' '-d' 'display_errors=stderr' 'artisan' 'snapshot:export' …"
+ssh -o BatchMode=yes … prod-box "'sudo' '-n' '-u' 'www-data' 'env' 'HOME=/tmp' 'php' '-d' 'display_errors=stderr' '/var/www/shop/current/artisan' 'snapshot:export' …"
 ```
 
 and writes ssh's stdout straight into the snapshots disk, with no copy in PHP's memory. The export's
@@ -163,7 +163,9 @@ laptop's ssh key revokes its pulls; there is no shared secret to rotate. The box
 login does the dump, so no extra database role is needed.
 
 **`run_as` and sudo.** When you log in as yourself and the app runs as `www-data`, artisan runs through
-`sudo -n` (never a prompt), the same way `rh artisan` does. Anyone with full sudo already has that.
+`sudo -n` (never a prompt), the same way `rh artisan` does, by its full path, so your own user needs no
+access to the app's directory (only the app's user reads it). Without `run_as` the sync `cd`s into the path
+and runs artisan as you. Anyone with full sudo already has that.
 For someone who should pull snapshots but not have root, a sudoers rule for one wrapper is enough:
 
 ```bash

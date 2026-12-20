@@ -122,6 +122,7 @@ class SshPuller
             str_contains($stderr, 'sudo: a password is required'),
             str_contains($stderr, 'sudo: a terminal is required') => "Your ssh user on [{$source->host}] cannot run artisan as [{$source->runAs}] without a password. Grant passwordless sudo to that user (see the README's sudoers rule), or drop run_as when you log in as the app's user.{$detail}",
             str_contains($stderr, "Command \"{$export}\" is not defined") => "[{$source->host}] runs a version of phattarachai/db-snapshot-sync-laravel without {$export}. Deploy ^1.6 there first.{$detail}",
+            str_contains($stderr, 'Could not open input file'),
             str_contains($stderr, 'No such file or directory') && str_contains($stderr, 'cd:') => "[{$source->path}] does not exist on [{$source->host}]. Set the source's path to the app's directory there.{$detail}",
             $exitCode === 255 => "ssh could not log in to [{$source->host}]. Check that `ssh {$source->host}` works without a prompt (keys and agent; BatchMode is on).{$detail}",
             default => "{$export} failed on [{$source->host}] (exit {$exitCode}). Nothing was sanitized or loaded.{$detail}",

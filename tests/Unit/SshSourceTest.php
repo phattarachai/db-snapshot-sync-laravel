@@ -12,11 +12,17 @@ it('runs artisan in the app directory as the ssh user', function (): void {
         ->toBe("cd '/var/www/shop/current' && 'php' '-d' 'display_errors=stderr' 'artisan' 'snapshot:export' '--no-ansi' '--no-interaction'");
 });
 
-it('runs artisan through sudo -n as run_as, with its own php binary', function (): void {
-    $source = SshSource::fromConfig('production', ['ssh' => 'prod-box', 'path' => '/var/www/shop', 'run_as' => 'www-data', 'php' => 'php8.5']);
+it('runs artisan by its full path through sudo -n as run_as, with its own php binary', function (): void {
+    $source = SshSource::fromConfig('production', ['ssh' => 'prod-box', 'path' => '/var/www/shop/', 'run_as' => 'www-data', 'php' => 'php8.5']);
 
     expect($source->remoteCommand(['snapshot:export', '--fresh']))
-        ->toBe("cd '/var/www/shop' && 'sudo' '-n' '-u' 'www-data' 'env' 'HOME=/tmp' 'php8.5' '-d' 'display_errors=stderr' 'artisan' 'snapshot:export' '--fresh' '--no-ansi' '--no-interaction'");
+        ->toBe("'sudo' '-n' '-u' 'www-data' 'env' 'HOME=/tmp' 'php8.5' '-d' 'display_errors=stderr' '/var/www/shop/artisan' 'snapshot:export' '--fresh' '--no-ansi' '--no-interaction'");
+});
+
+it('quotes a run_as path that tries to break out of the remote shell', function (): void {
+    $source = SshSource::fromConfig('production', ['ssh' => 'prod-box', 'path' => "/srv/x'; rm -rf / #", 'run_as' => 'www-data']);
+
+    expect($source->remoteCommand(['snapshot:export']))->toContain("'/srv/x'\\''; rm -rf / #/artisan'");
 });
 
 it('quotes a path that tries to break out of the remote shell', function (): void {

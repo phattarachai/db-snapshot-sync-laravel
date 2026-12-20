@@ -417,7 +417,7 @@ it('pulls over ssh with no token, verifies the transfer, then sanitizes and load
 
     $argv = json_decode((string) file_get_contents("{$dir}/argv.json"), true);
     expect($argv)->toContain('prod-box');
-    expect(end($argv))->toBe("cd '/var/www/shop/current' && 'sudo' '-n' '-u' 'www-data' 'env' 'HOME=/tmp' 'php' '-d' 'display_errors=stderr' 'artisan' 'snapshot:export' '--no-ansi' '--no-interaction'");
+    expect(end($argv))->toBe("'sudo' '-n' '-u' 'www-data' 'env' 'HOME=/tmp' 'php' '-d' 'display_errors=stderr' '/var/www/shop/current/artisan' 'snapshot:export' '--no-ansi' '--no-interaction'");
 
     $files = $disk->files();
     expect($files)->toHaveCount(1);
@@ -464,6 +464,7 @@ it('explains the ssh failures it can recognise', function (array $behaviour, str
     'no sudo rule' => [['exit' => 1, 'stderr' => 'sudo: a password is required'], 'cannot run artisan as [www-data] without a password'],
     'old package on the box (artisan errors on stdout)' => [['exit' => 1, 'stdout' => '  ERROR  Command "snapshot:export" is not defined.'], 'Deploy ^1.6 there first'],
     'export failed' => [['exit' => 1, 'stderr' => 'No snapshot on disk [snapshots].'], 'snapshot:export failed on [prod-box] (exit 1)'],
+    'no app at the path (run_as)' => [['exit' => 1, 'stdout' => 'Could not open input file: /var/www/shop/current/artisan'], '[/var/www/shop/current] does not exist on [prod-box]'],
 ]);
 
 it('refuses an ssh source without a path before connecting', function (): void {

@@ -63,9 +63,11 @@ final readonly class SshSource
     }
 
     /**
-     * The command line the box's shell runs: cd into the app, then artisan as the
-     * app's user. PHP notices go to stderr so they can never corrupt the dump on
-     * stdout. Every piece is shell-quoted.
+     * The command line the box's shell runs: artisan in the app's directory, as the
+     * ssh user (cd, then artisan) or as run_as (artisan by its full path through
+     * sudo, so an ssh user who may not enter the app's directory can still pull).
+     * PHP notices go to stderr so they can never corrupt the dump on stdout. Every
+     * piece is shell-quoted.
      *
      * @param  list<string>  $artisan  the artisan command and its arguments
      */
@@ -77,11 +79,15 @@ final readonly class SshSource
             return implode(' ', array_map(escapeshellarg(...), [...$asUser, $this->wrapper, ...array_slice($artisan, 1), '--no-ansi', '--no-interaction']));
         }
 
+        if ($this->runAs !== null) {
+            $php = [$this->php, '-d', 'display_errors=stderr', rtrim($this->path, '/').'/artisan', ...$artisan, '--no-ansi', '--no-interaction'];
+
+            return implode(' ', array_map(escapeshellarg(...), ['sudo', '-n', '-u', $this->runAs, 'env', 'HOME=/tmp', ...$php]));
+        }
+
         $php = [$this->php, '-d', 'display_errors=stderr', 'artisan', ...$artisan, '--no-ansi', '--no-interaction'];
 
-        $asUser = $this->runAs === null ? [] : ['sudo', '-n', '-u', $this->runAs, 'env', 'HOME=/tmp'];
-
-        return 'cd '.escapeshellarg($this->path).' && '.implode(' ', array_map(escapeshellarg(...), [...$asUser, ...$php]));
+        return 'cd '.escapeshellarg($this->path).' && '.implode(' ', array_map(escapeshellarg(...), $php));
     }
 
     /**
